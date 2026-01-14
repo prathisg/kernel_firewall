@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""
+user/firewall
+Small CLI front-end for /proc/nf_rules and /proc/nf_stats.
+
+Usage:
+  sudo ./firewall add --ip 1.2.3.4 --port 22 --proto tcp
+  sudo ./firewall del --ip 1.2.3.4 --port 22 --proto tcp
+  sudo ./firewall list
+  sudo ./firewall stats
+"""
+import argparse
+import os
+import sys
+
+RULES = "/proc/nf_rules"
+STATS = "/proc/nf_stats"
+
+def write_cmd(cmd):
+    if not os.path.exists(RULES):
+        print("Error: kernel module not loaded or /proc/nf_rules missing.")
+        return
+    with open(RULES, "w") as f:
+        f.write(cmd + "\n")
+
+def read_file(path):
+    if not os.path.exists(path):
+        print(f"{path} not found.")
+        return
+    with open(path, "r") as f:
+        print(f.read())
+
+def build_cmd(action, ip, port, proto):
+    parts = [action.upper()]
+    if ip:
+        parts += ["IP", ip]
+    if port:
+        parts += ["PORT", str(port)]
+    if proto:
+        parts += ["PROTO", proto.upper()]
+    return " ".join(parts)
+
+def main():
+    parser = argparse.ArgumentParser(prog="firewall")
+    sub = parser.add_subparsers(dest="cmd")
+
+    p_add = sub.add_parser("add")
+    p_add.add_argument("--ip", help="IP address (optional)")
+    p_add.add_argument("--port", type=int, help="Port number (optional)")
+    p_add.add_argument("--proto", choices=["tcp","udp","icmp"], help="Protocol (optional)")
+
+    p_del = sub.add_parser("del")
+    p_del.add_argument("--ip", help="IP address (optional)")
+    p_del.add_argument("--port", type=int, help="Port number (optional)")
+    p_del.add_argument("--proto", choices=["tcp","udp","icmp"], help="Protocol (optional)")
+
+    sub.add_parser("list")
+    sub.add_parser("stats")
+
+    args = parser.parse_args()
+
+    if args.cmd == "add":
+        cmd = build_cmd("ADD", args.ip, args.port, args.proto)
+        write_cmd(cmd)
+    elif args.cmd == "del":
+        cmd = build_cmd("DEL", args.ip, args.port, args.proto)
+        write_cmd(cmd)
+    elif args.cmd == "list":
+        # request a LIST (no-op write) and then read
+        try:
+            write_cmd("LIST")
+        except Exception:
+            pass
+        read_file(RULES)
+    elif args.cmd == "stats":
+        read_file(STATS)
+    else:
+        parser.print_help()
+
+if __name__ == "__main__":
+    main()
+

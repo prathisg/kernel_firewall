@@ -1,0 +1,11 @@
+*.o *.ko *.mod.c *.symvers *.order Module.symvers
+build/ tmp/
+
+# VM/ISO images
+*.vdi *.qcow2 *.vmdk *.iso *.img
+
+# editor files
+*~ *.swp .vscode/ .idea/
+
+# python
+__pycache__/ *.pyc venv/
